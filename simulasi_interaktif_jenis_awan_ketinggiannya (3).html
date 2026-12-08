@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulasi Interaktif: Jenis Awan & Ketinggiannya</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow-x: hidden;
+      font-family: 'Inter', sans-serif;
+      background-color: #060b14;
+      color: #f8fafc;
+    }
+    .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+    .font-arabic { font-family: 'Amiri', serif; }
+
+    /* Clean custom range sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+      height: 22px;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(51, 65, 85, 0.85);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -6px;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+      background: #7dd3fc;
+    }
+
+    /* Subtle scrollbar for sidebar on small screens */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row">
+
+  <!-- LEFT / CENTER: 75% REALISTIC INTERACTIVE SKY CANVAS -->
+  <main id="sky-container" class="relative w-full lg:flex-1 h-[62vh] sm:h-[68vh] lg:h-full overflow-hidden select-none cursor-crosshair">
+    <canvas id="skyCanvas" class="block w-full h-full"></canvas>
+
+    <!-- Floating Minimal Header Overlay -->
+    <div class="absolute top-3.5 left-14 sm:left-16 right-4 pointer-events-none flex flex-wrap items-start justify-between gap-2">
+      <div class="bg-slate-950/65 backdrop-blur-md border border-white/10 rounded-xl px-3.5 py-2 shadow-lg">
+        <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">
+          Simulasi Interaktif: <span class="text-sky-400">Jenis Awan &amp; Ketinggiannya</span>
+        </h1>
+        <p class="text-[11px] text-slate-300">
+          Muhammad Bagus Satria (1257030001) &amp; Muhammad Fahmi (1257030024)
+        </p>
+      </div>
+
+      <!-- Legend Pill -->
+      <div class="hidden sm:flex items-center gap-3 bg-slate-950/65 backdrop-blur-md border border-white/10 rounded-xl px-3 py-2 text-[11px] font-medium shadow-lg">
+        <span class="flex items-center gap-1.5 text-amber-300">
+          <span class="w-3 h-0.5 border-b-2 border-dashed border-amber-400"></span> Dasar Awan (z<sub>LCL</sub>)
+        </span>
+        <span class="flex items-center gap-1.5 text-cyan-300">
+          <span class="w-3 h-0.5 border-b-2 border-dashed border-cyan-400"></span> Garis Beku (0°C)
+        </span>
+      </div>
+    </div>
+
+    <!-- Hover / Drag Altitude Probe Pill -->
+    <div id="probe-pill" class="pointer-events-none absolute left-16 sm:left-20 top-1/2 -translate-y-1/2 bg-slate-950/85 backdrop-blur-md border border-sky-400/50 rounded-xl px-3 py-2 shadow-xl transition-opacity duration-150">
+      <div class="flex items-center gap-2 text-xs font-mono-tech font-bold text-sky-300">
+        <span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span>
+        <span id="probe-z">z = 3.0 km</span>
+        <span class="text-slate-500">|</span>
+        <span id="probe-t" class="text-white">10.5°C</span>
+        <span class="text-slate-500">|</span>
+        <span id="probe-p" class="text-slate-300">701 hPa</span>
+      </div>
+      <div id="probe-phase" class="text-[11px] font-medium text-amber-300 mt-0.5">
+        Fase: Tetes Air Cair
+      </div>
+    </div>
+
+    <!-- Bottom Hint -->
+    <div class="absolute bottom-2.5 right-3 pointer-events-none bg-slate-950/60 backdrop-blur-sm border border-white/10 rounded-lg px-2.5 py-1 text-[10px] text-slate-300">
+      Arahkan kursor / sentuh langit untuk mengukur suhu &amp; fase partikel pada ketinggian tertentu
+    </div>
+  </main>
+
+  <!-- RIGHT: SLEEK DARK-GLASS CONTROL SIDEBAR (max-w 360px) -->
+  <aside class="w-full lg:w-[360px] lg:max-w-[360px] lg:h-full bg-slate-950/92 backdrop-blur-xl border-t lg:border-t-0 lg:border-l border-slate-800/90 p-4 flex flex-col justify-between gap-3.5 overflow-y-auto z-20">
+
+    <!-- 1. PILIH SKENARIO AWAN -->
+    <div>
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-[11px] font-bold uppercase tracking-wider text-sky-400">
+          1. Pilih Skenario Awan
+        </h2>
+        <span class="text-[10px] text-slate-400">Klik Preset</span>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-1.5">
+        <button onclick="selectPreset('stratus')" id="btn-stratus"
+          class="preset-btn px-2.5 py-2 rounded-xl text-left border transition bg-slate-900/90 border-slate-800 hover:border-sky-500/60">
+          <div class="text-xs font-bold text-slate-100">Stratus</div>
+          <div class="text-[10px] text-slate-400">Rendah • Berlapis</div>
+        </button>
+
+        <button onclick="selectPreset('cumulus')" id="btn-cumulus"
+          class="preset-btn px-2.5 py-2 rounded-xl text-left border transition bg-sky-500/20 border-sky-400">
+          <div class="text-xs font-bold text-white">Cumulus</div>
+          <div class="text-[10px] text-sky-300">Konveksi • Gumpal</div>
+        </button>
+
+        <button onclick="selectPreset('altostratus')" id="btn-altostratus"
+          class="preset-btn px-2.5 py-2 rounded-xl text-left border transition bg-slate-900/90 border-slate-800 hover:border-sky-500/60">
+          <div class="text-xs font-bold text-slate-100">Altostratus</div>
+          <div class="text-[10px] text-slate-400">Menengah • 2–6 km</div>
+        </button>
+
+        <button onclick="selectPreset('cirrus')" id="btn-cirrus"
+          class="preset-btn px-2.5 py-2 rounded-xl text-left border transition bg-slate-900/90 border-slate-800 hover:border-sky-500/60">
+          <div class="text-xs font-bold text-slate-100">Cirrus</div>
+          <div class="text-[10px] text-slate-400">Tinggi • Kristal Es</div>
+        </button>
+
+        <button onclick="selectPreset('cumulonimbus')" id="btn-cumulonimbus"
+          class="preset-btn col-span-2 sm:col-span-1 lg:col-span-2 px-2.5 py-2 rounded-xl text-left border transition bg-slate-900/90 border-slate-800 hover:border-amber-400/70 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-amber-300">Cumulonimbus (Badai)</div>
+            <div class="text-[10px] text-slate-400">Menjulang 14 km • Hujan Es &amp; Kilat</div>
+          </div>
+          <span class="text-[10px] font-mono-tech font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">Cb</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. KONTROL PARAMETER ATMOSFER -->
+    <div class="bg-slate-900/75 border border-slate-800/90 rounded-2xl p-3 space-y-2.5">
+      <h2 class="text-[11px] font-bold uppercase tracking-wider text-sky-400">
+        2. Kontrol Parameter Atmosfer
+      </h2>
+
+      <!-- Suhu Permukaan T0 -->
+      <div>
+        <div class="flex justify-between text-xs mb-0.5">
+          <label for="slider-T0" class="text-slate-300 font-medium">Suhu Permukaan (T₀)</label>
+          <span id="val-T0" class="font-mono-tech font-bold text-amber-300">30.0 °C</span>
+        </div>
+        <input id="slider-T0" type="range" min="18" max="35" step="0.5" value="30" class="w-full" />
+      </div>
+
+      <!-- Titik Embun Td0 -->
+      <div>
+        <div class="flex justify-between text-xs mb-0.5">
+          <label for="slider-Td0" class="text-slate-300 font-medium">Titik Embun (Td₀)</label>
+          <span id="val-Td0" class="font-mono-tech font-bold text-sky-300">22.0 °C</span>
+        </div>
+        <input id="slider-Td0" type="range" min="8" max="28" step="0.5" value="22" class="w-full" />
+      </div>
+
+      <!-- Laju Lingkungan Gamma_e -->
+      <div>
+        <div class="flex justify-between text-xs mb-0.5">
+          <label for="slider-GammaE" class="text-slate-300 font-medium">Laju Lingkungan (Γe)</label>
+          <span id="val-GammaE" class="font-mono-tech font-bold text-emerald-300">6.5 K/km</span>
+        </div>
+        <input id="slider-GammaE" type="range" min="4.0" max="11.5" step="0.1" value="6.5" class="w-full" />
+      </div>
+    </div>
+
+    <!-- 3. DATA FISIKA REAL-TIME (Compact 2x2 Grid) -->
+    <div>
+      <h2 class="text-[11px] font-bold uppercase tracking-wider text-sky-400 mb-2">
+        3. Data Fisika Real-Time
+      </h2>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+          <div class="text-[10px] text-slate-400">Jenis &amp; Keluarga</div>
+          <div id="stat-type" class="text-xs font-extrabold text-white mt-1 truncate">Cumulus (Cu)</div>
+          <div id="stat-tier" class="text-[11px] text-sky-400 font-medium mt-0.5">Rendah (&lt; 2 km)</div>
+        </div>
+
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+          <div class="text-[10px] text-slate-400">Dasar (z<sub>LCL</sub>) &amp; Puncak</div>
+          <div id="stat-lcl" class="text-xs font-mono-tech font-bold text-amber-300 mt-1">1.00 km</div>
+          <div id="stat-top" class="text-[11px] font-mono-tech text-slate-300 mt-0.5">Puncak: 3.1 km</div>
+        </div>
+
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+          <div class="text-[10px] text-slate-400">Kestabilan (N²)</div>
+          <div id="stat-stab" class="text-xs font-extrabold text-emerald-400 mt-1">Stabil (N² &gt; 0)</div>
+          <div id="stat-n2" class="text-[11px] font-mono-tech text-slate-300 mt-0.5">+1.06 × 10⁻⁴ s⁻²</div>
+        </div>
+
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+          <div class="text-[10px] text-slate-400">Fase Dominan</div>
+          <div id="stat-phase" class="text-xs font-extrabold text-cyan-300 mt-1 leading-tight">Tetes Air Cair</div>
+          <div id="stat-freeze" class="text-[11px] font-mono-tech text-slate-400 mt-0.5">Beku 0°C: 4.6 km</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. RINGKASAN RUMUS & KONDISI FISIKA -->
+    <div class="bg-slate-900/75 border border-slate-800/90 rounded-2xl p-3.5 space-y-2">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-sky-400">
+        4. Analisis Fisika Aktif
+      </div>
+      <p id="physics-summary" class="text-xs text-slate-200 leading-relaxed">
+        Udara hangat naik dan mengembun tepat di batas z<sub>LCL</sub> (<strong>1.00 km</strong>) membentuk gumpalan Cumulus.
+      </p>
+      <div class="pt-2 border-t border-slate-800/90 font-mono-tech text-[11px] text-slate-400 space-y-1">
+        <div>z<sub>LCL</sub> ≈ 125 × (T₀ − Td₀) meter</div>
+        <div>N² = (g / T) × (Γ<sub>d</sub> − Γ<sub>e</sub>)</div>
+      </div>
+    </div>
+
+  </aside>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS, STATE & DOM REFERENCES
+    // =========================================================================
+    const CONST = {
+      g: 9.81,          // Percepatan gravitasi (m/s^2)
+      Gamma_d: 9.77,    // Laju adiabatik kering (K/km)
+      P0: 1013.25,      // Tekanan permukaan standar (hPa)
+      H: 8.4            // Tinggi skala atmosfer (km)
+    };
+
+    const state = {
+      T0: 30.0,           // Suhu permukaan (°C)
+      Td0: 22.0,          // Titik embun permukaan (°C)
+      Gamma_e: 6.5,       // Laju penurunan suhu lingkungan (K/km)
+      regime: 'cumulus',  // Preset aktif
+      probeZ: 2.0,        // Ketinggian probe radiosonde (km)
+      time: 0,
+      lightningFlash: 0,
+      lightningBolt: null
+    };
+
+    const skyContainer = document.getElementById('sky-container');
+    const canvas = document.getElementById('skyCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const sliders = {
+      T0: document.getElementById('slider-T0'),
+      Td0: document.getElementById('slider-Td0'),
+      GammaE: document.getElementById('slider-GammaE')
+    };
+
+    // =========================================================================
+    // 2. ANIME CEL-SHADED CLOUD RENDERERS & PRECIPITATION POOLS
+    // =========================================================================
+    const rainPool = Array.from({ length: 120 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      speed: 0.95 + Math.random() * 0.75,
+      len: 12 + Math.random() * 10
+    }));
+
+    const hailPool = Array.from({ length: 36 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      speed: 0.75 + Math.random() * 0.65,
+      r: 2.4 + Math.random() * 1.6
+    }));
+
+    /**
+     * Membentuk siluet awan anime: dasar kondensasi rata dengan gumpalan bulat di atas.
+     */
+    function traceAnimePuffPath(ctx, cx, yBottom, width, height, lobes, offsetX = 0, offsetY = 0) {
+      const halfW = width * 0.5;
+      const leftX = cx - halfW + offsetX;
+      const rightX = cx + halfW + offsetX;
+      const baseY = yBottom + offsetY;
+      const cornerR = Math.min(14, height * 0.22);
+
+      ctx.beginPath();
+      ctx.moveTo(leftX + cornerR, baseY);
+      ctx.lineTo(rightX - cornerR, baseY);
+      ctx.quadraticCurveTo(rightX, baseY, rightX, baseY - cornerR);
+
+      for (let i = lobes.length - 1; i >= 0; i--) {
+        const lobe = lobes[i];
+        const lx = cx + lobe.dx * halfW + offsetX;
+        const ly = baseY - lobe.dy * height + offsetY;
+        const lr = lobe.r * Math.min(width * 0.34, height * 0.62);
+        ctx.arc(lx, ly, lr, 0.15 * Math.PI, 1.15 * Math.PI, true);
+      }
+
+      ctx.quadraticCurveTo(leftX, baseY - cornerR, leftX, baseY - cornerR);
+      ctx.quadraticCurveTo(leftX, baseY, leftX + cornerR, baseY);
+      ctx.closePath();
+    }
+
+    /**
+     * Merender awan Cumulus bergaya anime 3-gradasi warna (cel-shaded).
+     */
+    function drawAnimeCumulus(ctx, cx, yBottom, width, height) {
+      const lobes = [
+        { dx: -0.62, dy: 0.26, r: 0.58 },
+        { dx: -0.34, dy: 0.48, r: 0.76 },
+        { dx: 0.02,  dy: 0.62, r: 0.92 },
+        { dx: 0.38,  dy: 0.46, r: 0.74 },
+        { dx: 0.64,  dy: 0.24, r: 0.54 }
+      ];
+
+      ctx.fillStyle = '#8fb3d9';
+      traceAnimePuffPath(ctx, cx, yBottom, width, height, lobes, 0, 0);
+      ctx.fill();
+
+      ctx.fillStyle = '#e6f1fc';
+      traceAnimePuffPath(ctx, cx, yBottom - 4, width * 0.96, height * 0.93, lobes, 3, -3);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      traceAnimePuffPath(ctx, cx, yBottom - 9, width * 0.90, height * 0.84, lobes, 6, -6);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = 1.5;
+      traceAnimePuffPath(ctx, cx, yBottom, width, height, lobes, 0, 0);
+      ctx.stroke();
+    }
+
+    /**
+     * Merender lapisan awan Stratus rata bergaya anime.
+     */
+    function drawAnimeStratus(ctx, cx, yBottom, width, height) {
+      const bands = [
+        { dy: 0, w: width, h: height * 0.62, shadow: '#7c96b8', light: '#dce7f5' },
+        { dy: -height * 0.28, w: width * 0.86, h: height * 0.52, shadow: '#94aecf', light: '#f1f6fc' }
+      ];
+
+      bands.forEach((b) => {
+        const bx = cx - b.w * 0.5;
+        const by = yBottom - b.h + b.dy;
+        const r = Math.min(18, b.h * 0.45);
+
+        ctx.fillStyle = b.shadow;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, b.w, b.h, r);
+        ctx.fill();
+
+        ctx.fillStyle = b.light;
+        ctx.beginPath();
+        ctx.roundRect(bx + 2, by, b.w - 4, b.h * 0.66, r);
+        ctx.fill();
+      });
+    }
+
+    /**
+     * Merender awan menengah Altostratus bergaya anime.
+     */
+    function drawAnimeAltostratus(ctx, cx, yBottom, width, height) {
+      const rows = 3;
+      for (let r = 0; r < rows; r++) {
+        const rowY = yBottom - r * (height * 0.32);
+        const rowW = width * (0.92 - r * 0.08);
+        const count = 4 - (r % 2);
+        const itemW = rowW / count;
+
+        for (let i = 0; i < count; i++) {
+          const ix = cx - rowW * 0.5 + itemW * (i + 0.5);
+          const ih = Math.max(22, height * 0.42);
+          const iw = itemW * 0.92;
+
+          ctx.fillStyle = '#9bb5d6';
+          ctx.beginPath();
+          ctx.ellipse(ix, rowY - ih * 0.35, iw * 0.5, ih * 0.45, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath();
+          ctx.ellipse(ix + 2, rowY - ih * 0.46, iw * 0.47, ih * 0.36, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    /**
+     * Merender goresan kristal es Cirrus tipis bergaya anime.
+     */
+    function drawAnimeCirrus(ctx, cx, yMid, width, height) {
+      const streaks = [
+        { dx: -0.28, dy: 0.18, len: width * 0.36, tilt: -0.10 },
+        { dx: 0.04,  dy: -0.12, len: width * 0.44, tilt: -0.07 },
+        { dx: 0.28,  dy: 0.14, len: width * 0.34, tilt: -0.12 },
+        { dx: -0.10, dy: 0.34, len: width * 0.32, tilt: -0.06 }
+      ];
+
+      streaks.forEach((s) => {
+        ctx.save();
+        ctx.translate(cx + s.dx * width, yMid + s.dy * height);
+        ctx.rotate(s.tilt);
+
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(-s.len * 0.5, 2);
+        ctx.quadraticCurveTo(0, -10, s.len * 0.5, -14);
+        ctx.quadraticCurveTo(0, 4, -s.len * 0.5, 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(-s.len * 0.46, 1);
+        ctx.quadraticCurveTo(0, -6, s.len * 0.48, -12);
+        ctx.quadraticCurveTo(0, 1, -s.len * 0.46, 1);
+        ctx.fill();
+
+        ctx.restore();
+      });
+    }
+
+    /**
+     * Merender awan badai Cumulonimbus raksasa (Nyūbōgumo) dengan puncak landasan (anvil).
+     */
+    function drawAnimeCumulonimbus(ctx, cx, yBottom, yTop, skyW, drift) {
+      const cloudH = Math.max(80, yBottom - yTop);
+      const colW = Math.min(skyW * 0.42, 185);
+      const anvilW = Math.min(skyW * 0.84, 380);
+
+      const tiers = 5;
+      const lobes = [
+        { dx: -0.58, dy: 0.30, r: 0.62 },
+        { dx: -0.25, dy: 0.52, r: 0.78 },
+        { dx: 0.15,  dy: 0.55, r: 0.80 },
+        { dx: 0.55,  dy: 0.32, r: 0.64 }
+      ];
+
+      for (let t = 0; t < tiers; t++) {
+        const frac = t / tiers;
+        const ty = yBottom - frac * cloudH * 0.78;
+        const tw = colW * (0.92 + frac * 0.24);
+        const th = cloudH * 0.34;
+        const tx = cx + drift * (0.25 + frac * 0.55);
+
+        ctx.fillStyle = t === 0 ? '#334155' : '#64748b';
+        traceAnimePuffPath(ctx, tx, ty, tw, th, lobes, -3, 0);
+        ctx.fill();
+
+        ctx.fillStyle = t === 0 ? '#475569' : '#cbd5e1';
+        traceAnimePuffPath(ctx, tx, ty - 3, tw * 0.94, th * 0.92, lobes, 3, -2);
+        ctx.fill();
+
+        if (t > 0) {
+          ctx.fillStyle = '#ffffff';
+          traceAnimePuffPath(ctx, tx, ty - 7, tw * 0.86, th * 0.82, lobes, 8, -5);
+          ctx.fill();
+        }
+      }
+
+      // Puncak landasan es (Anvil / Incus) di tropopause
+      const ax = cx + drift * 0.9;
+      const anvilH = Math.min(54, cloudH * 0.22);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(ax - anvilW * 0.46, yTop + anvilH * 0.55);
+      ctx.quadraticCurveTo(ax, yTop - 6, ax + anvilW * 0.52, yTop + anvilH * 0.45);
+      ctx.quadraticCurveTo(ax + anvilW * 0.44, yTop + anvilH, ax, yTop + anvilH * 0.88);
+      ctx.quadraticCurveTo(ax - anvilW * 0.38, yTop + anvilH, ax - anvilW * 0.46, yTop + anvilH * 0.55);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(ax - anvilW * 0.44, yTop + anvilH * 0.42);
+      ctx.quadraticCurveTo(ax, yTop - 8, ax + anvilW * 0.50, yTop + anvilH * 0.35);
+      ctx.quadraticCurveTo(ax + anvilW * 0.35, yTop + anvilH * 0.58, ax, yTop + anvilH * 0.52);
+      ctx.quadraticCurveTo(ax - anvilW * 0.35, yTop + anvilH * 0.58, ax - anvilW * 0.44, yTop + anvilH * 0.42);
+      ctx.fill();
+
+      // Dasar kondensasi gelap
+      const bx = cx + drift * 0.25;
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.roundRect(bx - colW * 0.56, yBottom - 16, colW * 1.12, 18, 9);
+      ctx.fill();
+    }
+
+    // =========================================================================
+    // 3. ATMOSPHERIC PHYSICS ENGINE
+    // =========================================================================
+    function computePhysics() {
+      const { T0, Td0, Gamma_e, regime } = state;
+
+      // Lifting Condensation Level: z_LCL ≈ 125 * (T0 - Td0) meter = 0.125 * (T0 - Td0) km
+      const spread = Math.max(0, T0 - Td0);
+      const zLCL = Math.max(0.25, Math.min(12.5, spread * 0.125));
+
+      // Frekuensi Brunt-Väisälä kuadrat N^2 = (g / T) * (Gamma_d - Gamma_e)
+      const T0_Kelvin = T0 + 273.15;
+      const N2 = (CONST.g / T0_Kelvin) * ((CONST.Gamma_d - Gamma_e) / 1000.0);
+
+      // Ketinggian isoterm beku 0°C
+      const zFreeze = Math.max(0.2, Math.min(14.8, T0 / Gamma_e));
+
+      // Penentuan rezim awan aktif berdasarkan slider & preset
+      let effectiveRegime = regime;
+      if (Gamma_e >= 8.3) {
+        effectiveRegime = 'cumulonimbus';
+      } else if (regime === 'cumulonimbus' && Gamma_e < 8.0) {
+        effectiveRegime = Gamma_e <= 5.4 ? 'stratus' : 'cumulus';
+      } else if (regime === 'stratus' && Gamma_e >= 5.8) {
+        effectiveRegime = 'cumulus';
+      } else if (regime === 'cumulus' && Gamma_e <= 5.2) {
+        effectiveRegime = 'stratus';
+      }
+
+      let name = 'Cumulus (Cu)';
+      let tier = 'Rendah (< 2 km)';
+      let zBase = zLCL;
+      let zTop = Math.min(14.2, zBase + 1.8);
+      let phase = 'Tetes Air Cair';
+
+      if (effectiveRegime === 'stratus') {
+        name = 'Stratus (St)';
+        tier = zBase < 2.0 ? 'Rendah (< 2 km)' : 'Menengah (2–6.1 km)';
+        zTop = Math.min(6.0, zBase + 0.9);
+        phase = zBase > zFreeze ? 'Tetes Superdingin' : 'Tetes Air Cair';
+      } else if (effectiveRegime === 'altostratus') {
+        name = 'Altostratus (As)';
+        zBase = Math.max(2.0, Math.min(5.8, zLCL));
+        zTop = Math.min(6.8, zBase + 1.7);
+        tier = 'Menengah (2–6.1 km)';
+        phase = 'Air Superdingin & Es';
+      } else if (effectiveRegime === 'cirrus') {
+        name = 'Cirrus (Ci)';
+        zBase = Math.max(6.5, Math.min(12.0, zLCL + 5.8));
+        zTop = Math.min(14.2, zBase + 1.8);
+        tier = 'Tinggi (> 6.1 km)';
+        phase = 'Kristal Es Murni';
+      } else if (effectiveRegime === 'cumulonimbus') {
+        name = 'Cumulonimbus (Cb)';
+        tier = 'Vertikal (1–14 km)';
+        zTop = Math.min(14.3, Math.max(11.2, 9.5 + (Gamma_e - 6.0) * 1.2));
+        phase = 'Air, Graupel & Kristal Es';
+      } else {
+        name = 'Cumulus (Cu)';
+        tier = zBase < 2.0 ? 'Rendah (< 2 km)' : 'Menengah (2–6.1 km)';
+        zTop = Math.min(7.5, zBase + 1.4 + Math.max(0, Gamma_e - 5.5) * 0.65);
+        phase = zTop > zFreeze ? 'Air Cair & Superdingin' : 'Tetes Air Cair';
+      }
+
+      return {
+        name,
+        tier,
+        zBase,
+        zTop,
+        N2,
+        phase,
+        zFreeze,
+        effectiveRegime
+      };
+    }
+
+    // =========================================================================
+    // 4. UI & TELEMETRY UPDATER
+    // =========================================================================
+    function updateSidebar(phys) {
+      document.getElementById('val-T0').textContent = `${state.T0.toFixed(1)} °C`;
+      document.getElementById('val-Td0').textContent = `${state.Td0.toFixed(1)} °C`;
+      document.getElementById('val-GammaE').textContent = `${state.Gamma_e.toFixed(1)} K/km`;
+
+      document.getElementById('stat-type').textContent = phys.name;
+      document.getElementById('stat-tier').textContent = phys.tier;
+      document.getElementById('stat-lcl').textContent = `${phys.zBase.toFixed(2)} km`;
+      document.getElementById('stat-top').textContent = `Puncak: ${phys.zTop.toFixed(1)} km`;
+
+      const stabEl = document.getElementById('stat-stab');
+      if (phys.N2 > 0.00012) {
+        stabEl.textContent = 'Stabil (N² > 0)';
+        stabEl.className = 'text-xs font-extrabold text-emerald-400 mt-1';
+      } else if (phys.N2 >= 0) {
+        stabEl.textContent = 'Tak Stabil Bersyarat';
+        stabEl.className = 'text-xs font-extrabold text-amber-400 mt-1';
+      } else {
+        stabEl.textContent = 'Tak Stabil (N² < 0)';
+        stabEl.className = 'text-xs font-extrabold text-rose-400 mt-1';
+      }
+
+      const n2Scaled = (phys.N2 * 1e4).toFixed(2);
+      document.getElementById('stat-n2').textContent = `${phys.N2 >= 0 ? '+' : ''}${n2Scaled} × 10⁻⁴ s⁻²`;
+
+      document.getElementById('stat-phase').textContent = phys.phase;
+      document.getElementById('stat-freeze').textContent = `Beku 0°C: ${phys.zFreeze.toFixed(1)} km`;
+
+      const summaryEl = document.getElementById('physics-summary');
+      if (phys.effectiveRegime === 'cumulonimbus') {
+        summaryEl.innerHTML = `Ketidakstabilan atmosfer (<strong>Γe = ${state.Gamma_e.toFixed(1)} K/km</strong>) memicu konveksi kuat yang menjulang hingga <strong>${phys.zTop.toFixed(1)} km</strong>, menembus garis beku (<strong>${phys.zFreeze.toFixed(1)} km</strong>) dan menghasilkan hujan es serta kilat.`;
+      } else if (phys.effectiveRegime === 'cirrus') {
+        summaryEl.innerHTML = `Pada troposfer atas (<strong>${phys.zBase.toFixed(1)}–${phys.zTop.toFixed(1)} km</strong>) dengan suhu jauh di bawah 0°C, uap air langsung terdeposisi menjadi serat <strong>kristal es</strong> tipis.`;
+      } else if (phys.effectiveRegime === 'altostratus') {
+        summaryEl.innerHTML = `Awan menengah terbentuk pada <strong>${phys.zBase.toFixed(1)}–${phys.zTop.toFixed(1)} km</strong> dengan campuran tetes air superdingin dan kristal es di sekitar batas titik beku.`;
+      } else if (phys.effectiveRegime === 'stratus') {
+        summaryEl.innerHTML = `Lapisan atmosfer stabil (<strong>N² &gt; 0</strong>) menahan gerakan vertikal sehingga awan membentang rata secara horizontal di ketinggian <strong>${phys.zBase.toFixed(2)} km</strong>.`;
+      } else {
+        summaryEl.innerHTML = `Udara hangat naik dan mengembun tepat di batas z<sub>LCL</sub> (<strong>${phys.zBase.toFixed(2)} km</strong>) membentuk gumpalan Cumulus dengan dasar rata.`;
+      }
+
+      ['stratus', 'cumulus', 'altostratus', 'cirrus', 'cumulonimbus'].forEach((key) => {
+        const btn = document.getElementById(`btn-${key}`);
+        if (!btn) return;
+        const isActive = phys.effectiveRegime === key;
+        if (key === 'cumulonimbus') {
+          btn.className = isActive
+            ? 'preset-btn col-span-2 sm:col-span-1 lg:col-span-2 px-2.5 py-2 rounded-xl text-left border transition bg-amber-500/25 border-amber-400 flex items-center justify-between'
+            : 'preset-btn col-span-2 sm:col-span-1 lg:col-span-2 px-2.5 py-2 rounded-xl text-left border transition bg-slate-900/90 border-slate-800 hover:border-amber-400/70 flex items-center justify-between';
+        } else {
+          btn.className = isActive
+            ? 'preset-btn px-2.5 py-2 rounded-xl text-left border transition bg-sky-500/20 border-sky-400'
+            : 'preset-btn px-2.5 py-2 rounded-xl text-left border transition bg-slate-900/90 border-slate-800 hover:border-sky-500/60';
+        }
+      });
+
+      const T_probe = state.T0 - state.Gamma_e * state.probeZ;
+      const P_probe = CONST.P0 * Math.exp(-state.probeZ / CONST.H);
+      let phaseProbe = 'Udara Cerah (Uap Tak Jenuh)';
+      if (state.probeZ >= phys.zBase && state.probeZ <= phys.zTop) {
+        if (T_probe > 0) phaseProbe = 'Di Dalam Awan: Tetes Air Cair';
+        else if (T_probe >= -40) phaseProbe = 'Di Dalam Awan: Superdingin & Es';
+        else phaseProbe = 'Di Dalam Awan: Kristal Es Murni';
+      } else if (T_probe < 0) {
+        phaseProbe = 'Udara Dingin (< 0°C)';
+      }
+
+      document.getElementById('probe-z').textContent = `z = ${state.probeZ.toFixed(1)} km`;
+      document.getElementById('probe-t').textContent = `${T_probe.toFixed(1)}°C`;
+      document.getElementById('probe-p').textContent = `${Math.round(P_probe)} hPa`;
+      document.getElementById('probe-phase').textContent = `Fase: ${phaseProbe}`;
+    }
+
+    // =========================================================================
+    // 5. ANIME SKY & CLOUD RENDERER
+    // =========================================================================
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = skyContainer.clientWidth * dpr;
+      canvas.height = skyContainer.clientHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function altToY(zKm, height, padTop, padBottom) {
+      const usableH = height - padTop - padBottom;
+      return height - padBottom - (zKm / 15.0) * usableH;
+    }
+
+    function yToAlt(yPx, height, padTop, padBottom) {
+      const usableH = height - padTop - padBottom;
+      const z = ((height - padBottom - yPx) / usableH) * 15.0;
+      return Math.max(0, Math.min(15, z));
+    }
+
+    function generateLightningBolt(xStart, yStart, yEnd) {
+      const main = [{ x: xStart, y: yStart }];
+      const branches = [];
+      let curX = xStart;
+      let curY = yStart;
+      const steps = 11;
+      const dy = (yEnd - yStart) / steps;
+
+      for (let i = 0; i < steps; i++) {
+        curX += (Math.random() - 0.5) * 40;
+        curY += dy;
+        main.push({ x: curX, y: curY });
+
+        if (i === 3 || i === 6) {
+          const fork = [{ x: curX, y: curY }];
+          let bx = curX;
+          let by = curY;
+          const dir = i === 3 ? -1 : 1;
+          for (let b = 0; b < 4; b++) {
+            bx += dir * (12 + Math.random() * 16);
+            by += dy * 0.85;
+            fork.push({ x: bx, y: by });
+          }
+          branches.push(fork);
+        }
+      }
+      return { main, branches };
+    }
+
+    function drawMountainHorizon(w, h, padLeft, padRight, padBottom, isStorm) {
+      const yGround = h - padBottom;
+
+      ctx.save();
+      ctx.fillStyle = isStorm ? '#334155' : '#60a5fa';
+      ctx.beginPath();
+      ctx.moveTo(0, yGround);
+      const farPts = [0.0, 0.14, 0.28, 0.44, 0.60, 0.76, 0.90, 1.0];
+      const farHeights = [24, 52, 30, 64, 36, 56, 32, 22];
+      farPts.forEach((rx, idx) => {
+        ctx.lineTo(rx * w, yGround - farHeights[idx]);
+      });
+      ctx.lineTo(w, yGround);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = isStorm ? 'rgba(148, 163, 184, 0.35)' : 'rgba(224, 242, 254, 0.7)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = isStorm ? '#1e293b' : '#15803d';
+      ctx.beginPath();
+      ctx.moveTo(0, yGround);
+      const midPts = [0.0, 0.11, 0.25, 0.40, 0.55, 0.72, 0.87, 1.0];
+      const midHeights = [16, 36, 20, 42, 24, 38, 18, 14];
+      midPts.forEach((rx, idx) => {
+        ctx.lineTo(rx * w, yGround - midHeights[idx]);
+      });
+      ctx.lineTo(w, yGround);
+      ctx.closePath();
+      ctx.fill();
+
+      const groundGrad = ctx.createLinearGradient(0, yGround, 0, h);
+      if (isStorm) {
+        groundGrad.addColorStop(0, '#0f172a');
+        groundGrad.addColorStop(1, '#020617');
+      } else {
+        groundGrad.addColorStop(0, '#16a34a');
+        groundGrad.addColorStop(1, '#14532d');
+      }
+      ctx.fillStyle = groundGrad;
+      ctx.fillRect(0, yGround, w, padBottom);
+
+      ctx.fillStyle = '#dcfce7';
+      ctx.font = '700 10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('0 km', padLeft - 6, yGround + 4);
+      ctx.textAlign = 'left';
+      ctx.fillText('0 ft', w - padRight + 6, yGround + 4);
+      ctx.restore();
+    }
+
+    function renderSky(phys) {
+      const w = canvas.width / (window.devicePixelRatio || 1);
+      const h = canvas.height / (window.devicePixelRatio || 1);
+      const padLeft = 56;
+      const padRight = 64;
+      const padTop = 64;
+      const padBottom = 36;
+      const skyW = w - padLeft - padRight;
+      const centerX = padLeft + skyW * 0.5;
+      const yGround = h - padBottom;
+      const isStorm = phys.effectiveRegime === 'cumulonimbus';
+
+      ctx.clearRect(0, 0, w, h);
+
+      // 1. Gradasi Langit Anime
+      const skyGrad = ctx.createLinearGradient(0, yGround, 0, 0);
+      if (isStorm) {
+        skyGrad.addColorStop(0, '#475569');
+        skyGrad.addColorStop(0.25, '#1e293b');
+        skyGrad.addColorStop(0.62, '#0f172a');
+        skyGrad.addColorStop(1, '#020617');
+      } else if (phys.effectiveRegime === 'stratus') {
+        skyGrad.addColorStop(0, '#cbd5e1');
+        skyGrad.addColorStop(0.32, '#64748b');
+        skyGrad.addColorStop(0.68, '#1e3a8a');
+        skyGrad.addColorStop(1, '#020617');
+      } else {
+        skyGrad.addColorStop(0, '#e0f2fe');
+        skyGrad.addColorStop(0.18, '#38bdf8');
+        skyGrad.addColorStop(0.46, '#0284c7');
+        skyGrad.addColorStop(0.76, '#1e3a8a');
+        skyGrad.addColorStop(1, '#020617');
+      }
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Kilatan cahaya petir saat Cumulonimbus aktif
+      if (isStorm) {
+        if (state.lightningFlash <= 0.02 && Math.random() < 0.014) {
+          state.lightningFlash = 1.0;
+          const yBoltStart = altToY(phys.zBase, h, padTop, padBottom);
+          state.lightningBolt = generateLightningBolt(centerX + (Math.random() - 0.5) * 70, yBoltStart, yGround);
+        }
+        if (state.lightningFlash > 0) {
+          ctx.fillStyle = `rgba(224, 242, 254, ${state.lightningFlash * 0.25})`;
+          ctx.fillRect(0, 0, w, h);
+          state.lightningFlash = Math.max(0, state.lightningFlash - 0.06);
+        }
+      }
+
+      // Bintang tipis di lapisan stratosfer (13–15 km)
+      ctx.save();
+      for (let s = 0; s < 26; s++) {
+        const sx = ((s * 97) % Math.max(1, Math.floor(w)));
+        const sy = ((s * 53) % Math.max(1, Math.floor(h * 0.22)));
+        const twinkle = 0.25 + 0.35 * Math.sin(state.time * 1.8 + s);
+        ctx.fillStyle = `rgba(255, 255, 255, ${twinkle})`;
+        ctx.fillRect(sx, sy, 1.5, 1.5);
+      }
+      ctx.restore();
+
+      // Matahari Anime
+      const sunX = w - padRight - 78;
+      const sunY = padTop + 52;
+      if (!isStorm) {
+        ctx.save();
+        const halo = ctx.createRadialGradient(sunX, sunY, 6, sunX, sunY, 170);
+        halo.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+        halo.addColorStop(0.14, 'rgba(254, 249, 195, 0.55)');
+        halo.addColorStop(0.45, 'rgba(125, 211, 252, 0.14)');
+        halo.addColorStop(1, 'rgba(125, 211, 252, 0)');
+        ctx.fillStyle = halo;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 2. Garis Batas Tingkat Ketinggian (Rendah, Menengah, Tinggi)
+      const levels = [
+        { z: 2.0, km: '2.0 km', ft: '6.500 ft', label: 'AWAN RENDAH (< 2 km)' },
+        { z: 6.1, km: '6.1 km', ft: '20.000 ft', label: 'AWAN MENENGAH (2–6.1 km)' },
+        { z: 13.7, km: '13.7 km', ft: '45.000 ft', label: 'AWAN TINGGI (> 6.1 km)' }
+      ];
+
+      ctx.save();
+      ctx.font = '600 10px "JetBrains Mono", monospace';
+      levels.forEach((lv) => {
+        const y = altToY(lv.z, h, padTop, padBottom);
+        ctx.strokeStyle = 'rgba(241, 245, 249, 0.24)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(w - padRight, y);
+        ctx.stroke();
+
+        ctx.fillStyle = '#f1f5f9';
+        ctx.textAlign = 'right';
+        ctx.fillText(lv.km, padLeft - 6, y + 3);
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.textAlign = 'left';
+        ctx.fillText(lv.ft, w - padRight + 6, y + 3);
+
+        ctx.font = '700 9px "Inter", sans-serif';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
+        ctx.textAlign = 'right';
+        ctx.fillText(lv.label, w - padRight - 8, y - 5);
+        ctx.font = '600 10px "JetBrains Mono", monospace';
+      });
+      ctx.restore();
+
+      // 3. Garis Isoterm Beku 0°C
+      const yFreeze = altToY(phys.zFreeze, h, padTop, padBottom);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.78)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(padLeft, yFreeze);
+      ctx.lineTo(w - padRight, yFreeze);
+      ctx.stroke();
+
+      ctx.fillStyle = '#67e8f9';
+      ctx.font = '700 10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`0°C Garis Beku (${phys.zFreeze.toFixed(1)} km)`, padLeft + 8, yFreeze - 5);
+      ctx.restore();
+
+      // 4. Garis Dasar Awan (z_LCL)
+      const yBase = altToY(phys.zBase, h, padTop, padBottom);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.88)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(padLeft, yBase);
+      ctx.lineTo(w - padRight, yBase);
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde047';
+      ctx.font = '700 10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(`Dasar Awan z_LCL: ${phys.zBase.toFixed(2)} km`, w - padRight - 8, yBase + 13);
+      ctx.restore();
+
+      // 5. Perbukitan Hijau Anime
+      drawMountainHorizon(w, h, padLeft, padRight, padBottom, isStorm);
+
+      // 6. Awan Anime & Presipitasi
+      const yTop = altToY(phys.zTop, h, padTop, padBottom);
+      const cloudH = Math.max(32, yBase - yTop);
+      const drift = Math.sin(state.time * 0.32) * 14;
+
+      ctx.save();
+      if (isStorm) {
+        const colW = Math.min(skyW * 0.42, 185);
+        const spanW = colW * 0.92;
+
+        // Tetes hujan lebat
+        rainPool.forEach((p) => {
+          const rx = centerX - spanW * 0.5 + p.x * spanW + drift * 0.25;
+          const ry = yBase + ((p.y + state.time * p.speed * 0.85) % 1) * (yGround - yBase);
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.65)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx - 3.0, ry + p.len);
+          ctx.stroke();
+        });
+
+        // Butiran es (Barad) dari puncak awan
+        hailPool.forEach((p) => {
+          const hx = centerX - spanW * 0.45 + p.x * spanW * 0.9 + drift * 0.35;
+          const hy = yTop + cloudH * 0.22 + ((p.y + state.time * p.speed * 0.55) % 1) * (yGround - (yTop + cloudH * 0.22));
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(hx, hy, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Kilat bercabang
+        if (state.lightningFlash > 0.1 && state.lightningBolt && state.lightningBolt.main) {
+          const drawBoltPath = (pts, width, color) => {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            pts.forEach((pt, idx) => {
+              if (idx === 0) ctx.moveTo(pt.x, pt.y);
+              else ctx.lineTo(pt.x, pt.y);
+            });
+            ctx.stroke();
+          };
+          drawBoltPath(state.lightningBolt.main, 6.5, 'rgba(56, 189, 248, 0.45)');
+          drawBoltPath(state.lightningBolt.main, 2.5, '#fef08a');
+          state.lightningBolt.branches.forEach((br) => {
+            drawBoltPath(br, 3.2, 'rgba(56, 189, 248, 0.35)');
+            drawBoltPath(br, 1.4, '#fef08a');
+          });
+        }
+
+        drawAnimeCumulonimbus(ctx, centerX, yBase, yTop, skyW, drift);
+
+      } else if (phys.effectiveRegime === 'stratus') {
+        drawAnimeStratus(ctx, centerX + drift, yBase, skyW * 0.86, Math.max(46, cloudH));
+      } else if (phys.effectiveRegime === 'altostratus') {
+        drawAnimeAltostratus(ctx, centerX + drift, yBase, skyW * 0.82, Math.max(54, cloudH));
+      } else if (phys.effectiveRegime === 'cirrus') {
+        drawAnimeCirrus(ctx, centerX + drift * 1.2, (yBase + yTop) * 0.5, skyW * 0.85, Math.max(44, cloudH));
+      } else {
+        drawAnimeCumulus(ctx, centerX + drift, yBase, Math.min(skyW * 0.56, 320), Math.max(68, cloudH));
+      }
+      ctx.restore();
+
+      // 7. Garis Probe Radiosonde Interaktif & Sinkronisasi Pill
+      const yProbe = altToY(state.probeZ, h, padTop, padBottom);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.88)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(padLeft, yProbe);
+      ctx.lineTo(w - padRight, yProbe);
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(padLeft + 10, yProbe, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      const pill = document.getElementById('probe-pill');
+      if (pill) {
+        const clampedTop = Math.max(padTop + 18, Math.min(yGround - 24, yProbe));
+        pill.style.top = `${clampedTop}px`;
+      }
+    }
+
+    // =========================================================================
+    // 6. CONTROLS & INTERACTION HANDLERS
+    // =========================================================================
+    function handleSliderChange(changed) {
+      state.T0 = parseFloat(sliders.T0.value);
+      state.Td0 = parseFloat(sliders.Td0.value);
+      state.Gamma_e = parseFloat(sliders.GammaE.value);
+
+      if (changed === 'T0' && state.Td0 > state.T0) {
+        state.Td0 = state.T0;
+        sliders.Td0.value = state.Td0;
+      } else if (changed === 'Td0' && state.Td0 > state.T0) {
+        state.T0 = state.Td0;
+        sliders.T0.value = state.T0;
+      }
+
+      updateSidebar(computePhysics());
+    }
+
+    sliders.T0.addEventListener('input', () => handleSliderChange('T0'));
+    sliders.Td0.addEventListener('input', () => handleSliderChange('Td0'));
+    sliders.GammaE.addEventListener('input', () => handleSliderChange('GammaE'));
+
+    window.selectPreset = function(preset) {
+      state.regime = preset;
+      if (preset === 'stratus') {
+        state.T0 = 24.0;
+        state.Td0 = 19.5;
+        state.Gamma_e = 4.5;
+        state.probeZ = 0.8;
+      } else if (preset === 'cumulus') {
+        state.T0 = 30.0;
+        state.Td0 = 22.0;
+        state.Gamma_e = 6.5;
+        state.probeZ = 2.0;
+      } else if (preset === 'altostratus') {
+        state.T0 = 29.0;
+        state.Td0 = 5.0;
+        state.Gamma_e = 5.6;
+        state.probeZ = 3.8;
+      } else if (preset === 'cirrus') {
+        state.T0 = 28.0;
+        state.Td0 = 14.0;
+        state.Gamma_e = 6.2;
+        state.probeZ = 8.2;
+      } else if (preset === 'cumulonimbus') {
+        state.T0 = 33.5;
+        state.Td0 = 25.5;
+        state.Gamma_e = 9.2;
+        state.probeZ = 7.5;
+      }
+
+      sliders.T0.value = state.T0;
+      sliders.Td0.value = state.Td0;
+      sliders.GammaE.value = state.Gamma_e;
+      updateSidebar(computePhysics());
+    };
+
+    function updateProbeFromClientY(clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const yPx = clientY - rect.top;
+      state.probeZ = Math.round(yToAlt(yPx, rect.height, 64, 36) * 10) / 10;
+      updateSidebar(computePhysics());
+    }
+
+    canvas.addEventListener('mousemove', (e) => {
+      updateProbeFromClientY(e.clientY);
+    });
+    canvas.addEventListener('mousedown', (e) => {
+      updateProbeFromClientY(e.clientY);
+    });
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches[0]) updateProbeFromClientY(e.touches[0].clientY);
+    }, { passive: true });
+    canvas.addEventListener('touchmove', (e) => {
+      if (e.touches[0]) updateProbeFromClientY(e.touches[0].clientY);
+    }, { passive: true });
+
+    // =========================================================================
+    // 7. ANIMATION LOOP & INITIALIZATION
+    // =========================================================================
+    let lastTimestamp = 0;
+    function animate(ts) {
+      const dt = Math.min(0.05, (ts - lastTimestamp) / 1000 || 0.016);
+      lastTimestamp = ts;
+      state.time += dt;
+
+      const phys = computePhysics();
+      renderSky(phys);
+      requestAnimationFrame(animate);
+    }
+
+    function initSimulation() {
+      resizeCanvas();
+      updateSidebar(computePhysics());
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    if (document.readyState === 'complete') {
+      initSimulation();
+    } else {
+      window.addEventListener('load', initSimulation);
+    }
+  </script>
+</body>
+</html>
